@@ -1,3 +1,16 @@
+// Stellar Surveyor — the hand-in script for this entry.
+//
+// This main.ts packages our space exploration game for the make.fun judges:
+// it gathers the playable game from game/ and the cover screenshots from
+// screenshots/, drops both into the output folder, and asks the vendored
+// make.fun library to write dossier.json, the summary the judges read.
+// The game itself lives in game/index.html; this file only moves files
+// around and never touches gameplay, art, or the screenshots.
+// Run it locally with:
+//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// and the finished bundle appears under out/. Inside the grader's
+// container the same script writes to /output instead.
+
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -50,6 +63,31 @@ try {
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
+
+// ---- Stellar Surveyor handoff summary: written for this entry, not part of the kit starter ----
+// After a successful run, say in one line what actually landed in the output folder, so a
+// human checking the bundle does not have to count files by hand. It only reads what the
+// steps above already wrote; it never copies, moves, or rewrites anything.
+function countFilesUnder(dir: string): number {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) total += countFilesUnder(path);
+    else if (entry.isFile()) total += 1;
+  }
+  return total;
+}
+
+function printHandoffSummary(): void {
+  const dossierPath = join(out, 'dossier.json');
+  if (!existsSync(dossierPath)) return;
+  const gameFiles = countFilesUnder(join(out, 'game'));
+  const shotFiles = existsSync(join(out, 'screenshots')) ? countFilesUnder(join(out, 'screenshots')) : 0;
+  const dossierBytes = lstatSync(dossierPath).size;
+  console.log(`Stellar Surveyor handoff: ${gameFiles} game files + ${shotFiles} screenshots copied to ${out}; dossier.json is ${dossierBytes.toLocaleString('en-US')} bytes.`);
+}
+
+printHandoffSummary();
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
 
